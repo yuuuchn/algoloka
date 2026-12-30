@@ -49,7 +49,13 @@ import {
   POST_TEST_QUESTIONS,
   PRE_TEST_QUESTIONS,
 } from './data/curriculum';
-import { auth, isFirestoreOfflineError, loginWithGoogle, logoutAccount } from './lib/firebase';
+import {
+  auth,
+  consumeRedirectLogin,
+  isFirestoreOfflineError,
+  loginWithGoogle,
+  logoutAccount,
+} from './lib/firebase';
 import {
   calculateNGain,
   ensureCloudUserAndProgress,
@@ -187,6 +193,16 @@ function AppShell() {
     });
     void loadCurriculumFromCloud();
   }, [loadCurriculumFromCloud]);
+
+  useEffect(() => {
+    void consumeRedirectLogin().catch((error) => {
+      const code = (error as { code?: string })?.code;
+      if (code && code !== 'auth/popup-closed-by-user') {
+        console.error('Google redirect login error:', error);
+        notify('error', `Login Google gagal (${code}). Coba izinkan cookie/pop-up browser.`);
+      }
+    });
+  }, [notify]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {

@@ -1,5 +1,12 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getAuth,
+  getRedirectResult,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
 import {
   doc,
   Firestore,
@@ -9,7 +16,13 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const isCustomVercelAuthHost =
+  typeof window !== 'undefined' && window.location.hostname === 'algoloka.vercel.app';
+
+const app = initializeApp({
+  ...firebaseConfig,
+  authDomain: isCustomVercelAuthHost ? 'algoloka.vercel.app' : firebaseConfig.authDomain,
+});
 
 function createDb(): Firestore {
   try {
@@ -112,8 +125,24 @@ export async function testConnection(): Promise<boolean> {
 }
 
 export async function loginWithGoogle() {
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return result.user;
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function consumeRedirectLogin() {
+  return getRedirectResult(auth);
 }
 
 export async function logoutAccount() {

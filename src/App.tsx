@@ -49,13 +49,7 @@ import {
   POST_TEST_QUESTIONS,
   PRE_TEST_QUESTIONS,
 } from './data/curriculum';
-import {
-  auth,
-  consumeRedirectLogin,
-  isFirestoreOfflineError,
-  loginWithGoogle,
-  logoutAccount,
-} from './lib/firebase';
+import { auth, isFirestoreOfflineError, loginWithGoogle, logoutAccount } from './lib/firebase';
 import {
   calculateNGain,
   ensureCloudUserAndProgress,
@@ -195,16 +189,6 @@ function AppShell() {
   }, [loadCurriculumFromCloud]);
 
   useEffect(() => {
-    void consumeRedirectLogin().catch((error) => {
-      const code = (error as { code?: string })?.code;
-      if (code && code !== 'auth/popup-closed-by-user') {
-        console.error('Google redirect login error:', error);
-        notify('error', `Login Google gagal (${code}). Coba izinkan cookie/pop-up browser.`);
-      }
-    });
-  }, [notify]);
-
-  useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (!nextUser) {
@@ -286,7 +270,10 @@ function AppShell() {
           `Domain "${window.location.hostname}" belum terdaftar di Authorized Domains Firebase Auth.`
         );
       } else if (code === 'auth/popup-blocked') {
-        notify('error', 'Pop-up login diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.');
+        notify(
+          'error',
+          'Pop-up login diblokir browser. Klik ikon pop-up di kanan address bar lalu pilih Izinkan.'
+        );
       } else if (code === 'auth/network-request-failed') {
         notify('error', 'Gagal terhubung ke server login. Periksa koneksi internet kamu.');
       } else {

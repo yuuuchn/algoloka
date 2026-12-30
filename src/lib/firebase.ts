@@ -1,12 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  getRedirectResult,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-} from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import {
   doc,
   Firestore,
@@ -119,24 +112,8 @@ export async function testConnection(): Promise<boolean> {
 }
 
 export async function loginWithGoogle() {
-  try {
-    const result = await signInWithPopup(auth, googleProvider);
-    return result.user;
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment'
-    ) {
-      await signInWithRedirect(auth, googleProvider);
-      return null;
-    }
-    throw error;
-  }
-}
-
-export async function consumeRedirectLogin() {
-  return getRedirectResult(auth);
+  const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
 }
 
 export async function logoutAccount() {

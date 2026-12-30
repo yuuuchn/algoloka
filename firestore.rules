@@ -1,0 +1,446 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Global Primitives
+    // -----------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'synsgate14@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function myClass() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.className;
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprints (Strict Schema + Zero Shadow Fields)
+    // -----------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasOnly(['uid', 'displayName', 'className', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.className is string && data.className.size() <= 30 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.role in ['student', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNullableScore(val) {
+      return val == null || (val is number && val >= 0 && val <= 100);
+    }
+
+    function isValidNullableTimestamp(val) {
+      return val == null || val is timestamp;
+    }
+
+    function isValidNullableNGain(val) {
+      return val == null || (val is number && val >= -100 && val <= 1);
+    }
+
+    function isValidStudentProgress(data) {
+      return data.keys().hasOnly([
+          'uid', 'displayName', 'className', 'completedModules', 'quizBestScores',
+          'preTestScore', 'preTestCompletedAt', 'preTestAnswers',
+          'postTestScore', 'postTestCompletedAt', 'postTestAnswers',
+          'nGain', 'nGainCategory', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.className is string && data.className.size() <= 30 &&
+        data.completedModules is list && data.completedModules.size() <= 20 &&
+        (data.completedModules.size() == 0 || data.completedModules[0] is string) &&
+        data.quizBestScores is map && data.quizBestScores.size() <= 20 &&
+        isValidNullableScore(data.preTestScore) &&
+        isValidNullableTimestamp(data.preTestCompletedAt) &&
+        data.preTestAnswers is list && data.preTestAnswers.size() <= 20 &&
+        (data.preTestAnswers.size() == 0 || data.preTestAnswers[0] is number) &&
+        isValidNullableScore(data.postTestScore) &&
+        isValidNullableTimestamp(data.postTestCompletedAt) &&
+        data.postTestAnswers is list && data.postTestAnswers.size() <= 20 &&
+        (data.postTestAnswers.size() == 0 || data.postTestAnswers[0] is number) &&
+        isValidNullableNGain(data.nGain) &&
+        data.nGainCategory in ['Tinggi', 'Sedang', 'Rendah', 'Belum Lengkap'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasOnly([
+          'uid', 'displayName', 'className', 'type', 'moduleId',
+          'score', 'correctCount', 'totalQuestions', 'answers', 'createdAt'
+        ]) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.className is string && data.className.size() <= 30 &&
+        data.type in ['pretest', 'posttest', 'quiz'] &&
+        data.moduleId is string && data.moduleId.size() <= 40 &&
+        data.score is number && data.score >= 0 && data.score <= 100 &&
+        data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 50 &&
+        data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+        data.answers is list && data.answers.size() <= 50 &&
+        (data.answers.size() == 0 || data.answers[0] is number) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboard(data) {
+      return data.keys().hasOnly([
+          'uid', 'displayName', 'className', 'completedCount',
+          'avgQuizScore', 'totalPoints', 'preTestScore', 'postTestScore', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.className is string && data.className.size() <= 30 &&
+        data.completedCount is number && data.completedCount >= 0 && data.completedCount <= 20 &&
+        data.avgQuizScore is number && data.avgQuizScore >= 0 && data.avgQuizScore <= 100 &&
+        data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 3000 &&
+        isValidNullableScore(data.preTestScore) &&
+        isValidNullableScore(data.postTestScore) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasOnly([
+          'threadType', 'className', 'dmOwnerUid', 'dmOwnerName',
+          'senderUid', 'senderName', 'senderRole', 'text', 'createdAt'
+        ]) &&
+        data.threadType in ['class', 'dm'] &&
+        data.className is string && data.className.size() <= 30 &&
+        data.dmOwnerUid is string && data.dmOwnerUid.size() <= 128 &&
+        data.dmOwnerName is string && data.dmOwnerName.size() <= 100 &&
+        data.senderUid is string && data.senderUid.size() > 0 && data.senderUid.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+        data.senderRole in ['student', 'admin'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCmsModule(data) {
+      return data.keys().hasOnly([
+          'chapterNumber', 'order', 'shortTitle', 'title', 'subtitle',
+          'durationMinutes', 'image', 'imageAlt', 'objectives',
+          'sections', 'simulatorType', 'updatedAt'
+        ]) &&
+        data.chapterNumber is string && data.chapterNumber.size() <= 10 &&
+        data.order is number && data.order >= 1 && data.order <= 99 &&
+        data.shortTitle is string && data.shortTitle.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.subtitle is string && data.subtitle.size() <= 400 &&
+        data.durationMinutes is number && data.durationMinutes >= 5 && data.durationMinutes <= 180 &&
+        data.image is string && data.image.size() <= 300 &&
+        data.imageAlt is string && data.imageAlt.size() <= 300 &&
+        data.objectives is list && data.objectives.size() <= 10 &&
+        (data.objectives.size() == 0 || data.objectives[0] is string) &&
+        data.sections is list && data.sections.size() <= 8 &&
+        data.simulatorType in ['net-classify', 'internet-history', 'ip-packet', 'transmission-media', 'topology', 'troubleshoot'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCmsQuizItem(data) {
+      return data.keys().hasOnly([
+          'scope', 'order', 'indicator', 'question',
+          'options', 'correctIndex', 'explanation', 'updatedAt'
+        ]) &&
+        data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 40 &&
+        data.order is number && data.order >= 0 && data.order <= 200 &&
+        data.indicator is string && data.indicator.size() <= 120 &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 1000 &&
+        data.options is list && data.options.size() == 4 && data.options[0] is string &&
+        data.correctIndex is number && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+        data.explanation is string && data.explanation.size() <= 800 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidThesisProfile(data) {
+      return data.keys().hasOnly([
+          'thesisTitle', 'researcherName', 'studentId', 'studyProgram',
+          'faculty', 'institution', 'advisorOne', 'advisorTwo',
+          'researchYear', 'targetLevel', 'learningOutcomes', 'references', 'updatedAt'
+        ]) &&
+        data.thesisTitle is string && data.thesisTitle.size() <= 300 &&
+        data.researcherName is string && data.researcherName.size() <= 120 &&
+        data.studentId is string && data.studentId.size() <= 40 &&
+        data.studyProgram is string && data.studyProgram.size() <= 120 &&
+        data.faculty is string && data.faculty.size() <= 120 &&
+        data.institution is string && data.institution.size() <= 160 &&
+        data.advisorOne is string && data.advisorOne.size() <= 120 &&
+        data.advisorTwo is string && data.advisorTwo.size() <= 120 &&
+        data.researchYear is string && data.researchYear.size() <= 10 &&
+        data.targetLevel is string && data.targetLevel.size() <= 100 &&
+        data.learningOutcomes is list && data.learningOutcomes.size() <= 12 &&
+        (data.learningOutcomes.size() == 0 || data.learningOutcomes[0] is string) &&
+        data.references is list && data.references.size() <= 30 &&
+        (data.references.size() == 0 || data.references[0] is string) &&
+        data.updatedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /users/{userId}
+    // -----------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().keys().hasAll(['uid', 'displayName', 'className', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'student' || (incoming().role == 'admin' && isAdmin()));
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'className', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /progress/{userId}
+    // -----------------------------------------------------------------------
+    match /progress/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidStudentProgress(incoming()) &&
+        incoming().uid == userId &&
+        incoming().keys().hasAll([
+          'uid', 'displayName', 'className', 'completedModules', 'quizBestScores',
+          'preTestScore', 'preTestCompletedAt', 'preTestAnswers',
+          'postTestScore', 'postTestCompletedAt', 'postTestAnswers',
+          'nGain', 'nGainCategory', 'updatedAt'
+        ]) &&
+        incoming().preTestScore == null &&
+        incoming().postTestScore == null &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(userId));
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidStudentProgress(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'className', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['completedModules', 'quizBestScores', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['quizBestScores', 'updatedAt']) ||
+              (
+                existing().preTestScore == null &&
+                incoming().preTestScore != null &&
+                incoming().preTestCompletedAt == request.time &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['preTestScore', 'preTestCompletedAt', 'preTestAnswers', 'updatedAt'])
+              ) ||
+              (
+                existing().postTestScore == null &&
+                incoming().postTestScore != null &&
+                incoming().postTestCompletedAt == request.time &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['postTestScore', 'postTestCompletedAt', 'postTestAnswers', 'nGain', 'nGainCategory', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /submissions/{submissionId}
+    // -----------------------------------------------------------------------
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() &&
+        isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().keys().hasAll([
+          'uid', 'displayName', 'className', 'type', 'moduleId',
+          'score', 'correctCount', 'totalQuestions', 'answers', 'createdAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if false;
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /leaderboard/{userId} (PII-free class-scoped ranking)
+    // -----------------------------------------------------------------------
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (
+        isOwner(userId) || isAdmin() || existing().className == myClass()
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.className == myClass()
+      );
+
+      allow create, update: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidLeaderboard(incoming()) &&
+        incoming().uid == userId &&
+        incoming().keys().hasAll([
+          'uid', 'displayName', 'className', 'completedCount',
+          'avgQuizScore', 'totalPoints', 'preTestScore', 'postTestScore', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(userId));
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /messages/{messageId} (Diskusi Kelas & Tanya Guru DM)
+    // -----------------------------------------------------------------------
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn() && (
+        isAdmin() ||
+        (existing().threadType == 'class' && existing().className == myClass()) ||
+        (existing().threadType == 'dm' && existing().dmOwnerUid == request.auth.uid)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (resource.data.threadType == 'class' && resource.data.className == myClass()) ||
+        (resource.data.threadType == 'dm' && resource.data.dmOwnerUid == request.auth.uid)
+      );
+
+      allow create: if isVerified() &&
+        isValidId(messageId) &&
+        isValidMessage(incoming()) &&
+        incoming().senderUid == request.auth.uid &&
+        incoming().keys().hasAll([
+          'threadType', 'className', 'dmOwnerUid', 'dmOwnerName',
+          'senderUid', 'senderName', 'senderRole', 'text', 'createdAt'
+        ]) &&
+        incoming().createdAt == request.time &&
+        (
+          (incoming().senderRole == 'admin' && isAdmin()) ||
+          (
+            incoming().senderRole == 'student' && (
+              (incoming().threadType == 'class' && incoming().className == myClass() && incoming().className.size() > 0) ||
+              (incoming().threadType == 'dm' && incoming().dmOwnerUid == request.auth.uid)
+            )
+          )
+        );
+
+      allow update: if false;
+      allow delete: if isValidId(messageId) && isSignedIn() && (
+        existing().senderUid == request.auth.uid || isAdmin()
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /modules/{moduleId} (Teacher CMS Modules)
+    // -----------------------------------------------------------------------
+    match /modules/{moduleId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() &&
+        isValidId(moduleId) &&
+        isValidCmsModule(incoming()) &&
+        incoming().keys().hasAll([
+          'chapterNumber', 'order', 'shortTitle', 'title', 'subtitle',
+          'durationMinutes', 'image', 'imageAlt', 'objectives',
+          'sections', 'simulatorType', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(moduleId);
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /quizItems/{itemId} (Teacher CMS Quiz Bank)
+    // -----------------------------------------------------------------------
+    match /quizItems/{itemId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() &&
+        isValidId(itemId) &&
+        isValidCmsQuizItem(incoming()) &&
+        incoming().keys().hasAll([
+          'scope', 'order', 'indicator', 'question',
+          'options', 'correctIndex', 'explanation', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // -----------------------------------------------------------------------
+    // Document: /appSettings/profile (Public non-PII thesis metadata)
+    // -----------------------------------------------------------------------
+    match /appSettings/profile {
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+        isValidThesisProfile(incoming()) &&
+        incoming().keys().hasAll([
+          'thesisTitle', 'researcherName', 'studentId', 'studyProgram',
+          'faculty', 'institution', 'advisorOne', 'advisorTwo',
+          'researchYear', 'targetLevel', 'learningOutcomes', 'references', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Collection: /admins/{adminId}
+    // -----------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

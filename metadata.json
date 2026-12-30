@@ -1,0 +1,6 @@
+{
+  "name": "AlgoLoka",
+  "description": "Media pembelajaran interaktif Jaringan Komputer dan Internet SMP/MTs (Fase D) dengan Portal Siswa dan Portal Admin/Guru terpisah, simulator topologi & paket IP, pre-test/post-test N-Gain, dan rekap nilai daring.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

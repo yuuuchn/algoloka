@@ -1,0 +1,506 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --surface-canvas: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #F1F5F9;
+  --border-hairline: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --ink-primary: #0F172A;
+  --ink-secondary: #475569;
+  --ink-muted: #64748B;
+  --accent-primary: #0284C7;
+  --accent-primary-hover: #0369A1;
+  --accent-tint: #F0F9FF;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-card-hover: 0 10px 24px -12px rgba(15, 23, 42, 0.14), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+  --shadow-popover: 0 16px 40px -12px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+  --surface-canvas: #0B1120;
+  --surface-card: #111A2E;
+  --surface-subtle: #1A2640;
+  --border-hairline: #24324B;
+  --border-strong: #334563;
+  --ink-primary: #F1F5F9;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+  --accent-primary: #38BDF8;
+  --accent-primary-hover: #7DD3FC;
+  --accent-tint: rgba(14, 165, 233, 0.14);
+  --shadow-card: 0 1px 2px rgba(2, 6, 23, 0.35), 0 1px 3px rgba(2, 6, 23, 0.25);
+  --shadow-card-hover: 0 14px 28px -12px rgba(2, 6, 23, 0.6), 0 4px 10px -4px rgba(56, 189, 248, 0.15);
+  --shadow-popover: 0 20px 44px -12px rgba(2, 6, 23, 0.72), 0 4px 14px -4px rgba(2, 6, 23, 0.45);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 9999px;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: #334563;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Subtle architectural grid backdrop for entry hero */
+.bg-canvas-grid {
+  background-color: var(--surface-canvas);
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .bg-canvas-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+}
+
+/* Elevated card surfaces synced automatically with Light & Dark tokens */
+.card-surface {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.card-interactive {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 200ms var(--ease-out-expo),
+    box-shadow 200ms var(--ease-out-expo),
+    border-color 180ms ease,
+    background-color 200ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #7DD3FC;
+  box-shadow: var(--shadow-card-hover);
+}
+
+.dark .card-interactive:hover {
+  border-color: #38BDF8;
+}
+
+.card-interactive:active {
+  transform: translateY(0px);
+}
+
+/* Keep form controls crisp and readable in dark mode */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark textarea,
+.dark select {
+  background-color: #0F172A;
+  border-color: #334563;
+  color: #F1F5F9;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748B;
+}
+
+/* Ensure Recharts labels & tooltips adapt gracefully in dark mode */
+.dark .recharts-cartesian-grid line {
+  stroke: #24324B;
+}
+
+.dark .recharts-text {
+  fill: #94A3B8;
+}
+
+/* Compositor-only purposeful state/reveal transitions */
+@keyframes algoloka-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes algoloka-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes algoloka-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: algoloka-fade-up 280ms var(--ease-out-expo) both;
+}
+
+.animate-fade-in {
+  animation: algoloka-fade-in 200ms ease both;
+}
+
+.animate-pop {
+  animation: algoloka-pop 180ms var(--ease-out-expo) both;
+}
+
+/* Range slider styling for educational controls */
+input[type="range"].edu-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #E2E8F0;
+  outline: none;
+}
+
+.dark input[type="range"].edu-slider {
+  background: #334563;
+}
+
+input[type="range"].edu-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0284C7;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out-expo);
+}
+
+.dark input[type="range"].edu-slider::-webkit-slider-thumb {
+  background: #38BDF8;
+  border-color: #0F172A;
+}
+
+input[type="range"].edu-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].edu-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0284C7;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out-expo);
+}
+
+.dark input[type="range"].edu-slider::-moz-range-thumb {
+  background: #38BDF8;
+  border-color: #0F172A;
+}
+
+/* Tactile interactivity utilities (compositor-only: transform & opacity) */
+@keyframes algoloka-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.float-gentle {
+  animation: algoloka-float 5.2s ease-in-out infinite;
+}
+
+.btn-press {
+  transition: transform 140ms var(--ease-out-expo), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.btn-press:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Interactive 3D flip card (auto-height via CSS Grid so mobile text never overflows) */
+.flip-scene {
+  perspective: 1100px;
+}
+
+.flip-card {
+  display: grid;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 480ms var(--ease-out-expo);
+}
+
+.flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  grid-area: 1 / 1;
+  position: relative;
+  min-height: 132px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Lightweight celebratory confetti particles */
+@keyframes algoloka-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -12px, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cf-x, 0px), var(--cf-y, 220px), 0) rotate(var(--cf-rot, 360deg)) scale(0.75);
+  }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: 26%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 80;
+  animation: algoloka-confetti-fall var(--cf-dur, 1.4s) var(--ease-out-expo) var(--cf-delay, 0ms) forwards;
+}
+
+/* Subtle interactive progress shimmer */
+@keyframes algoloka-bar-pulse {
+  0% {
+    opacity: 0.7;
+    transform: translateX(-100%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+.progress-track-animated {
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-track-animated::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-100%);
+  animation: algoloka-bar-pulse 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Transparent PNG illustration wrapper — inherits the exact card/section surface behind it */
+.illustration-plate {
+  background: transparent;
+}
+
+.illustration-img {
+  transition: transform 300ms var(--ease-out-expo), filter 220ms ease;
+  filter: drop-shadow(0 12px 22px rgba(15, 23, 42, 0.14));
+}
+
+.dark .illustration-img {
+  filter: drop-shadow(0 14px 28px rgba(2, 6, 23, 0.58));
+}
+
+/* Network packet travel along connector track on landing hero */
+@keyframes algoloka-packet-slide {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(420%);
+    opacity: 0;
+  }
+}
+
+.packet-pulse {
+  animation: algoloka-packet-slide 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.packet-pulse-delay {
+  animation: algoloka-packet-slide 1.8s cubic-bezier(0.4, 0, 0.2, 1) 0.9s infinite;
+}
+
+.packet-pulse.is-paused,
+.packet-pulse-delay.is-paused {
+  animation-play-state: paused;
+}
+
+/* Educational SVG diagram signal/packet flow (offset must be an exact multiple of dash+gap = 12) */
+@keyframes algoloka-diagram-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.diagram-flow {
+  stroke-dasharray: 6 6;
+  animation: algoloka-diagram-flow 1.1s linear infinite;
+}
+
+.diagram-flow.is-paused {
+  animation-play-state: paused;
+}
+
+/* Spring pop for podium & quiz feedback */
+@keyframes algoloka-spring-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-spring-pop {
+  animation: algoloka-spring-pop 340ms var(--ease-out-expo) both;
+}
+
+/* Chat widget bottom-right origin entrance */
+@keyframes algoloka-chat-open {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-chat-open {
+  transform-origin: bottom right;
+  animation: algoloka-chat-open 220ms var(--ease-out-expo) both;
+}
+
+/* Gentle shake for incomplete quiz warning */
+@keyframes algoloka-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-4px);
+  }
+  40%, 80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: algoloka-shake 360ms ease-in-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .confetti-piece,
+  .progress-track-animated::after {
+    display: none !important;
+  }
+}

@@ -44,7 +44,7 @@ export const LIMITS = {
   CMS_BODY_MAX: 3000,
 } as const;
 
-export const ADMIN_EMAIL = 'synsgate14@gmail.com';
+export const ADMIN_EMAIL = 'tegarfahrezi07@gmail.com';
 
 export interface QuizQuestion {
   id: string;
